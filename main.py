@@ -40,17 +40,47 @@ CANDIDATES = [
 ]
 
 # Index 0: the parade excuse.
-ENTRY = CANDIDATES[0]
+# (ENTRY is resolved below, after validate/select_entry are defined.)
 
 
 def validate(entry: str) -> None:
     """Enforce the contest gate before writing: 1-120 chars, one line."""
-    if not entry or entry != entry.strip():
-        raise ValueError("entry must not be empty or padded with whitespace")
-    if "\n" in entry or "\r" in entry:
-        raise ValueError("entry must be exactly one line")
+    if not entry:
+        raise ValueError("entry must not be empty")
+    if entry != entry.strip():
+        raise ValueError(
+            f"entry must not be padded with whitespace: {entry!r}"
+        )
+    for bad in ("\n", "\r"):
+        if bad in entry:
+            raise ValueError(
+                f"entry must be exactly one line, found {bad!r} at "
+                f"position {entry.index(bad)} in {entry!r}"
+            )
     if not 1 <= len(entry) <= 120:
-        raise ValueError(f"entry is {len(entry)} chars, gate allows 1-120")
+        raise ValueError(
+            f"entry is {len(entry)} chars, gate allows 1-120: {entry!r}"
+        )
+
+
+def select_entry(candidates: list) -> str:
+    """Pick the winning candidate: index 0, the parade excuse.
+
+    Every candidate is validated against the gate first, so a future
+    edit to the list fails loudly here instead of silently shipping a
+    line that breaks the 1-120 char / single-line gate.
+    """
+    if not candidates:
+        raise ValueError("no candidates to choose from")
+    for i, candidate in enumerate(candidates):
+        try:
+            validate(candidate)
+        except ValueError as exc:
+            raise ValueError(f"candidate {i} fails the gate: {exc}") from exc
+    return candidates[0]
+
+
+ENTRY = select_entry(CANDIDATES)
 
 
 def main() -> None:
